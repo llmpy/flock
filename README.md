@@ -229,7 +229,7 @@ There are excellent open-weight models now — Qwen3-Coder, Llama 3.3, DeepSeek-
 1. **One binary, zero dependencies.** Static Go executable. No Python, no Docker (unless you want it), no virtualenv. Curl it down and run.
 2. **Zero config to first response.** Smart defaults everywhere. Hardware auto-detected. Model auto-picked. Network auto-meshed.
 3. **The UI tells you the next step.** Every state in the web UI has a clear, copy-pasteable next action. Juniors should never stare at a blank prompt.
-4. **Heterogeneous is invisible.** Mac, NVIDIA, AMD — the user picks models, not hardware.
+4. **Heterogeneous is invisible.** Mac and NVIDIA today (AMD/Intel on the roadmap) — the user picks models, not hardware.
 5. **OpenAI- and Anthropic-compatible from day one.** Same endpoint serves both protocols.
 6. **Permissive open source.** Apache 2.0. No open-core gotchas.
 7. **The CLI is the source of truth.** Every user-facing capability ships as a `flock` CLI command first. The web UI is a thin wrapper — it invokes the same Go functions the CLI invokes, never reimplements logic. If you can do it in the UI, you can do it in CI / scripts / SSH sessions, and vice versa.

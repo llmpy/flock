@@ -232,7 +232,7 @@ is why local draining is safe).
 
 ### Sharding auto-orchestration (v0.4)
 
-For models that don't fit on a single machine, `llama.cpp`'s `--rpc` mode lets the model be split across multiple nodes. **v0.4 automates the entire orchestration** — no SSHing into workers, no managing rpc-server processes by hand.
+For models that don't fit on a single machine, `llama.cpp`'s `--rpc` mode lets the model be split **layer-wise** across multiple nodes (each host holds a contiguous slab of layers; this is model-parallel-by-layer, **not** tensor-parallel — the RPC backend has no tensor split and `CreateSharded` rejects `--tp>1`). **v0.4 automates the entire orchestration** — no SSHing into workers, no managing rpc-server processes by hand.
 
 #### Components
 
@@ -285,6 +285,22 @@ For models that don't fit on a single machine, `llama.cpp`'s `--rpc` mode lets t
 - **Automatic GGUF download + distribution** fully closes M5-T12. For catalog entries with `source.type: huggingface` + `source.file:`, `CreateSharded` first downloads the GGUF from `huggingface.co/<repo>/resolve/main/<file>` into `storage.models_dir` on the leader (skipped if already present, partial→rename atomicity). Then for both `huggingface` and `file` types, fans the local file out to every shard host via `/v1/process/file` HEAD + `/v1/process/upload` POST (sha256-verified, skipped if the worker already has the file). No more manual `wget` to leader or `scp` to workers — `flock shard create <id>` is sufficient.
 - Live shard migration / rebalancing.
 - Dynamic shard count change.
+
+#### Experimental: vLLM + Ray backend (true tensor / pipeline parallelism)
+
+The default sharding path above is **layer-split** — llama.cpp's RPC backend cuts the
+model by layers, not tensors. A separate, **experimental** backend instead brings up a
+Ray cluster and launches `vllm serve … --distributed-executor-backend ray
+--tensor-parallel-size <TP> --pipeline-parallel-size <PP>`, giving genuine
+tensor- **and** pipeline-parallel sharding. It is opt-in per catalog entry
+(`sharding.engine: vllm`) and currently **alpha** — exactly one catalog entry uses it
+(`mimo-7b-ray`, labeled `TEST`). Cross-machine TP is latency-bound and forced to
+`--enforce-eager`; a crash can leave stale Ray actors, so the coordinator launches
+without auto-restart. Not recommended for production until it graduates out of `TEST`.
+See `createShardedVLLMRay` / `isVLLMRayBackend` in `internal/scheduler/sharding.go`.
+(Note: single-machine, multi-GPU vLLM tensor parallelism — the worker auto-picking
+`--tensor-parallel-size` from the local GPU count — is separate and stable; it's
+intra-node, not cross-machine sharding.)
 
 ---
 
@@ -427,7 +443,7 @@ There is no message-bus subscription — everything is direct HTTP (`internal/ag
 
 - macOS: `system_profiler SPHardwareDataType -json`, `sysctl hw.memsize`
 - Linux + NVIDIA: `nvidia-smi --query-gpu=…`, `/proc/meminfo`, `/proc/cpuinfo`
-- Linux + AMD: `rocm-smi`
+- Linux + AMD/Intel: GPU count from `/dev/dri/renderD*` (generic render-node fallback — no vendor-specific probe yet; ROCm `rocm-smi` / oneAPI detection is planned)
 - Generic: GOOS, GOARCH, hostname, kernel
 
 Output: a `Capabilities{}` struct with RAM, GPUs (model, VRAM), CPU cores, OS, available engines.
