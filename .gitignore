@@ -1,0 +1,39 @@
+# Build artifacts
+/flock
+/flock-new
+/dist/
+
+# Local data
+/data/
+.flock/
+*.db
+*.db-wal
+*.db-shm
+
+# Editor / IDE
+.idea/
+.vscode/
+.DS_Store
+
+# Claude Code local state
+.claude/
+
+# Node / UI
+node_modules/
+web/dist/
+web/.next/
+
+# Go test caches
+*.test
+*.out
+coverage.txt
+
+# Private working docs (not for the public repo)
+ENTERPRISE.md
+
+# Local planning workspace (per-task plans, sprint notes — never committed)
+/planning/
+
+# presentation demo (local-only)
+/demo/
+tmp/
